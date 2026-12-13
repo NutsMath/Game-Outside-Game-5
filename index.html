@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Game Outside Game V</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans Thai', Arial, sans-serif;
+            text-align: center;
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            background-color: #ffffff;
+            color: #111827;
+            transition: background-color 1.2s ease, color 1.2s ease;
+            overflow-x: hidden;
+        }
+
+        /* คอนเทนเนอร์หลักสำหรับช่วงเล่นเกม */
+        #gameContainer {
+            width: 100%;
+            max-width: 680px;
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 10;
+            transition: opacity 0.6s ease;
+        }
+
+        h1 {
+            font-size: clamp(26px, 4vw, 34px);
+            font-weight: 700;
+            margin: 0 0 24px 0;
+            letter-spacing: -0.02em;
+        }
+
+        #levelText {
+            font-size: clamp(20px, 3vw, 24px);
+            line-height: 1.6;
+            margin-bottom: 24px;
+            word-break: break-word;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            width: 100%;
+        }
+
+        #passwordInput {
+            font-family: inherit;
+            font-size: 18px;
+            padding: 10px 14px;
+            width: 260px;
+            max-width: 90vw;
+            text-align: center;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 10px;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        #passwordInput:focus {
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+        }
+
+        #checkButton {
+            font-family: inherit;
+            font-size: 17px;
+            font-weight: 600;
+            padding: 10px 24px;
+            border: none;
+            border-radius: 10px;
+            background-color: #1e293b;
+            color: #ffffff;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        #checkButton:hover {
+            background-color: #0f172a;
+        }
+
+        #checkButton:active {
+            transform: scale(0.98);
+        }
+
+        #result {
+            margin-top: 18px;
+            font-size: 17px;
+            font-weight: 500;
+            min-height: 26px;
+        }
+
+        .correct {
+            color: #15803d;
+        }
+
+        .incorrect {
+            color: #dc2626;
+        }
+
+        .warning {
+            color: #d97706;
+        }
+
+        img.level-img {
+            max-width: min(340px, 85vw);
+            height: auto;
+            margin: 16px auto 4px;
+            display: block;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        }
+
+        /* =========================================================
+           ฉากชนะเกม: บรรยากาศเทศกาลคริสต์มาส & ซานตาคลอสส่งของขวัญ
+           ========================================================= */
+        #victoryScene {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100vh;
+            display: none;
+            opacity: 0;
+            transition: opacity 1.2s ease;
+            overflow: hidden;
+            background: #040b1c;
+        }
+
+        #victoryScene.active {
+            display: block;
+            opacity: 1;
+        }
+
+        #christmasCanvas {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        /* การ์ดสรุปผลแบบโปร่งแสงบนท้องฟ้าคริสต์มาส */
+        .victory-overlay {
+            position: relative;
+            z-index: 20;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            align-items: center;
+            padding: clamp(16px, 3vh, 32px) 16px;
+        }
+
+        .summary-card {
+            pointer-events: auto;
+            background: rgba(10, 22, 46, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(254, 240, 138, 0.28);
+            border-radius: 18px;
+            padding: 20px 28px;
+            max-width: 440px;
+            width: 100%;
+            color: #f8fafc;
+            box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+            animation: floatDown 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes floatDown {
+            from {
+                opacity: 0;
+                transform: translateY(-18px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .summary-title {
+            font-size: 20px;
+            font-weight: 700;
+            color: #fde047;
+            margin: 0 0 10px 0;
+            letter-spacing: 0.01em;
+        }
+
+        .summary-body {
+            font-size: 16px;
+            line-height: 1.7;
+            color: #e2e8f0;
+        }
+
+        .summary-total {
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(254, 240, 138, 0.2);
+            font-weight: 700;
+            font-size: 17px;
+            color: #86efac;
+        }
+
+        .christmas-badge {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(15, 28, 56, 0.72);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border: 1px solid rgba(254, 240, 138, 0.25);
+            border-radius: 999px;
+            padding: 8px 18px;
+            color: #fde68a;
+            font-size: 13px;
+            font-weight: 500;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+        }
+    </style>
+</head>
+<body>
+    <!-- หน้าจอหลักสำหรับเล่นเกมทีละด่าน -->
+    <div id="gameContainer">
+        <h1>Game Outside Game V</h1>
+        <div id="levelText"></div>
+        <div class="input-group">
+            <input type="text" id="passwordInput" placeholder="Enter password here" autocomplete="off">
+            <button id="checkButton">Check</button>
+        </div>
+        <div id="result"></div>
+    </div>
+
+    <!-- ฉากชนะเกม: เทศกาลคริสต์มาส ซานตาคลอส และกวางเรนเดียร์ส่งของขวัญ -->
+    <div id="victoryScene" aria-label="Christmas night scene with Santa, reindeer, Christmas tree, and houses">
+        <canvas id="christmasCanvas"></canvas>
+        <div class="victory-overlay">
+            <div class="summary-card" id="summaryCard">
+                <div class="summary-title">Merry Christmas &amp; Game Outside Game V — ผ่านครบทุกด่านแล้ว!</div>
+                <div class="summary-body" id="summaryContent"></div>
+            </div>
+
+            <div class="christmas-badge">
+                <span>🎄</span>
+                <span>ซานตาคลอสกำลังบินส่งของขวัญให้บ้านแต่ละหลัง...</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // รูปภาพสำรองในกรณีที่เปิดไฟล์เดี่ยวโดยไม่มีโฟลเดอร์ images/ หรือชื่อไฟล์ไม่ตรง
+        const fallbackImageSvg = "data:image/svg+xml;utf8," + encodeURIComponent(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="200" viewBox="0 0 420 200">
+                <rect width="420" height="200" rx="14" fill="#0f172a"/>
+                <text x="210" y="92" fill="#fde047" font-family="sans-serif" font-size="16" font-weight="bold" text-anchor="middle">ไม่พบไฟล์รูปภาพในโฟลเดอร์ images/</text>
+                <text x="210" y="120" fill="#94a3b8" font-family="sans-serif" font-size="13" text-anchor="middle">ตรวจสอบชื่อไฟล์ level3.jpg - level6.jpg อีกครั้ง</text>
+            </svg>`
+        );
+
+        // ข้อมูลแต่ละด่าน
+        const levels = [
+            {
+                description: "hqrl3bex",
+                validPasswords: ["จงทำดี"]
+            },
+            {
+                description: "What is this?",
+                validPasswords: [
+                    "เซอร์ไอแซก นิวตัน",
+                    "Sir Isaac Newton"
+                ]
+            },
+            {
+                description: "",
+                image: "images/level3.jpeg",
+                validPasswords: ["พีทาโกรัส", "Pythagoras"]
+            },
+            {
+                description: "",
+                image: "images/level4.jpeg",
+                validPasswords: ["เซาลาเปา"]
+            },
+            {
+                description: "",
+                image: "images/level5.jpeg",
+                validPasswords: ["โรงเรียนเลิร์นสาธิตพัฒนา", "Learn Satit Pattana School"]
+            },
+            {
+                description: "",
+                image: "images/level6.jpeg",
+                validPasswords: ["คริสต์มาส", "Christmas"]
+            }
+        ];
+
+        const attempts = Array(levels.length).fill(0);
+        let currentLevel = 0;
+
+        const levelTextEl = document.getElementById("levelText");
+        const passwordInputEl = document.getElementById("passwordInput");
+        const checkButtonEl = document.getElementById("checkButton");
+        const resultEl = document.getElementById("result");
+
+        function updateLevelText() {
+            const level = levels[currentLevel];
+            const imgHtml = level.image
+                ? `<img class="level-img" src="${level.image}" onerror="this.onerror=null;this.src=fallbackImageSvg;" alt="Level ${currentLevel + 1} Image">`
+                : "";
+            levelTextEl.innerHTML = `LEVEL ${currentLevel + 1}: ${level.description}${imgHtml}`;
+            passwordInputEl.style.display = "block";
+            passwordInputEl.focus();
+        }
+
+        // เริ่มแสดง Level 1 ทันที
+        updateLevelText();
+
+        function showSummary() {
+            const totalAttempts = attempts.reduce((sum, count) => sum + count, 0);
+            let summaryHtml = "จำนวนครั้งที่ตอบผิดในแต่ละ LEVEL:<br>";
+            for (let i = 0; i < attempts.length; i++) {
+                summaryHtml += `LEVEL ${i + 1}: ${attempts[i]} ครั้ง<br>`;
+            }
+            summaryHtml += `<div class="summary-total">รวมทั้งหมด: ${totalAttempts} ครั้ง</div>`;
+
+            // ซ่อนหน้าเกมปกติและเปลี่ยนเข้าสู่ฉากคริสต์มาสตอนจบเกม
+            document.getElementById("gameContainer").style.display = "none";
+            document.getElementById("summaryContent").innerHTML = summaryHtml;
+
+            const victoryScene = document.getElementById("victoryScene");
+            victoryScene.classList.add("active");
+
+            // เริ่มแอนิเมชันเทศกาลคริสต์มาส
+            startChristmasFinale();
+        }
+
+        function checkPassword() {
+            resultEl.textContent = "";
+            const userInput = passwordInputEl.value.trim();
+            const levelData = levels[currentLevel];
+
+            if (levelData.warningPassword && userInput === levelData.warningPassword) {
+                resultEl.textContent = levelData.warningMessage;
+                resultEl.className = "warning";
+                return;
+            }
+
+            const isCorrect = levelData.validPasswords.some(
+                (valid) => valid === userInput || valid.toLowerCase() === userInput.toLowerCase()
+            );
+
+            if (isCorrect) {
+                resultEl.textContent = `ผ่าน LEVEL ${currentLevel + 1} แล้ว! คุณตอบผิดไปทั้งหมด ${attempts[currentLevel]} ครั้ง`;
+                resultEl.className = "correct";
+                currentLevel++;
+
+                if (currentLevel < levels.length) {
+                    updateLevelText();
+                } else {
+                    showSummary();
+                }
+            } else {
+                attempts[currentLevel]++;
+                resultEl.textContent = `รหัสผ่านผิด! คุณตอบผิดไปแล้ว ${attempts[currentLevel]} ครั้ง`;
+                resultEl.className = "incorrect";
+            }
+
+            passwordInputEl.value = "";
+        }
+
+        checkButtonEl.addEventListener("click", checkPassword);
+        passwordInputEl.addEventListener("keydown", function (event) {
+            if (event.key === "Enter") {
+                checkPassword();
+            }
+        });
+
+        /* =====================================================================
+           แอนิเมชันฉากจบเทศกาลคริสต์มาส:
+           - ท้องฟ้ายามค่ำคืน ดวงดาว พระจันทร์ และหิมะตก
+           - ต้นคริสต์มาสประดับไฟระยิบระยับ
+           - บ้านหลายหลังคาหิมะหน้าต่างเปิดไฟอบอุ่น
+           - ซานต้านั่งบนรถลากกวางเรนเดียร์บินผ่าน แล้วโยนกล่องของขวัญให้บ้านทีละหลัง
+           ===================================================================== */
+        function startChristmasFinale() {
+            const canvas = document.getElementById("christmasCanvas");
+            const ctx = canvas.getContext("2d");
+
+            let lastTimestamp = null;
+            let santaX = -220;
+            let nextDropIndex = 0;
+            const droppedGifts = [];
+
+            const giftColors = [
+                { box: "#ef4444", ribbon: "#fde047" },
+                { box: "#22c55e", ribbon: "#fef08a" },
+                { box: "#3b82f6", ribbon: "#fda4af" },
+                { box: "#f59e0b", ribbon: "#ffffff" }
+            ];
+
+            // เกล็ดหิมะ
+            const snowflakes = Array.from({ length: 130 }, () => ({
+                x: Math.random(),
+                y: Math.random(),
+                r: Math.random() * 2.4 + 0.8,
+                speedY: Math.random() * 0.045 + 0.025,
+                drift: Math.random() * Math.PI * 2,
+                driftSpeed: Math.random() * 1.5 + 0.8
+            }));
+
+            // ดวงดาว
+            const stars = Array.from({ length: 85 }, () => ({
+                x: Math.random(),
+                y: Math.random() * 0.52,
+                r: Math.random() * 1.4 + 0.4,
+                phase: Math.random() * Math.PI * 2
+            }));
+
+            // ไฟประดับบนต้นคริสต์มาส
+            const treeOrnaments = [
+                { nx: -0.25, ny: 0.24, color: "#ef4444" },
+                { nx: 0.22, ny: 0.26, color: "#facc15" },
+                { nx: 0.02, ny: 0.34, color: "#38bdf8" },
+                { nx: -0.45, ny: 0.46, color: "#facc15" },
+                { nx: -0.1, ny: 0.48, color: "#f87171" },
+                { nx: 0.35, ny: 0.45, color: "#4ade80" },
+                { nx: -0.58, ny: 0.68, color: "#38bdf8" },
+                { nx: -0.22, ny: 0.70, color: "#fde047" },
+                { nx: 0.16, ny: 0.68, color: "#fb7185" },
+                { nx: 0.52, ny: 0.70, color: "#fde047" },
+                { nx: -0.4, ny: 0.86, color: "#4ade80" },
+                { nx: 0.32, ny: 0.86, color: "#ef4444" }
+            ];
+
+            function resizeCanvas() {
+                const dpr = Math.min(window.devicePixelRatio || 1, 2);
+                canvas.width = window.innerWidth * dpr;
+                canvas.height = window.innerHeight * dpr;
+                ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+            }
+
+            window.addEventListener("resize", resizeCanvas);
+            resizeCanvas();
+
+            function getHousesLayout(w, groundY, scale) {
+                const count = w < 640 ? 3 : 4;
+                const houseW = 74 * scale;
+                const houseH = 54 * scale;
+                const startX = w * (w < 640 ? 0.36 : 0.34);
+                const endX = w * 0.90;
+                const gap = count > 1 ? (endX - startX) / (count - 1) : 0;
+
+                return Array.from({ length: count }, (_, idx) => {
+                    const cx = startX + gap * idx;
+                    return {
+                        x: cx - houseW / 2,
+                        y: groundY - houseH,
+                        w: houseW,
+                        h: houseH,
+                        cx,
+                        groundY,
+                        wallColor: idx % 2 === 0 ? "#fef3c7" : "#e0f2fe",
+                        roofColor: idx % 2 === 0 ? "#b91c1c" : "#1d4ed8"
+                    };
+                });
+            }
+
+            function drawChristmasTree(x, groundY, scale, timeSec) {
+                const h = 135 * scale;
+                const topY = groundY - h;
+
+                // ลำต้น
+                ctx.fillStyle = "#5c3a21";
+                ctx.fillRect(x - 10 * scale, groundY - 22 * scale, 20 * scale, 22 * scale);
+
+                // ชั้นใบสน 3 ชั้น
+                const tiers = [
+                    { yTop: topY + 12 * scale, yBot: topY + 58 * scale, halfW: 36 * scale },
+                    { yTop: topY + 42 * scale, yBot: topY + 92 * scale, halfW: 50 * scale },
+                    { yTop: topY + 72 * scale, yBot: groundY - 18 * scale, halfW: 64 * scale }
+                ];
+
+                tiers.forEach((tier, idx) => {
+                    ctx.fillStyle = idx % 2 === 0 ? "#15803d" : "#166534";
+                    ctx.beginPath();
+                    ctx.moveTo(x, tier.yTop);
+                    ctx.lineTo(x + tier.halfW, tier.yBot);
+                    ctx.lineTo(x - tier.halfW, tier.yBot);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // หิมะบางๆ บนขอบใบสน
+                    ctx.strokeStyle = "rgba(248, 250, 252, 0.75)";
+                    ctx.lineWidth = 2.5 * scale;
+                    ctx.beginPath();
+                    ctx.moveTo(x, tier.yTop + 2 * scale);
+                    ctx.lineTo(x + tier.halfW * 0.85, tier.yBot - 2 * scale);
+                    ctx.stroke();
+                });
+
+                // ไฟประดับกระพริบ
+                treeOrnaments.forEach((orb, i) => {
+                    const ox = x + orb.nx * 56 * scale;
+                    const oy = topY + orb.ny * (h - 24 * scale);
+                    const glow = 0.55 + 0.45 * Math.sin(timeSec * 3.5 + i * 1.1);
+
+                    ctx.save();
+                    ctx.fillStyle = orb.color;
+                    ctx.shadowColor = orb.color;
+                    ctx.shadowBlur = 10 * scale * glow;
+                    ctx.globalAlpha = 0.65 + 0.35 * glow;
+                    ctx.beginPath();
+                    ctx.arc(ox, oy, 3.6 * scale, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.restore();
+                });
+
+                // ดาวบนยอดต้นคริสต์มาส
+                const starY = topY + 6 * scale;
+                const outerR = 11 * scale;
+                const innerR = 5 * scale;
+                ctx.save();
+                ctx.fillStyle = "#fde047";
+                ctx.shadowColor = "#facc15";
+                ctx.shadowBlur = 14 * scale;
+                ctx.beginPath();
+                for (let i = 0; i < 10; i++) {
+                    const r = i % 2 === 0 ? outerR : innerR;
+                    const angle = (i * Math.PI) / 5 - Math.PI / 2;
+                    const sx = x + Math.cos(angle) * r;
+                    const sy = starY + Math.sin(angle) * r;
+                    if (i === 0) ctx.moveTo(sx, sy);
+                    else ctx.lineTo(sx, sy);
+                }
+                ctx.closePath();
+                ctx.fill();
+                ctx.restore();
+            }
+
+            function drawHouse(house, scale, timeSec) {
+                const { x, y, w, h, wallColor, roofColor } = house;
+
+                // ตัวบ้าน
+                ctx.fillStyle = wallColor;
+                ctx.fillRect(x, y, w, h);
+
+                // หลังคาจั่ว
+                const roofPeakY = y - 28 * scale;
+                ctx.fillStyle = roofColor;
+                ctx.beginPath();
+                ctx.moveTo(x - 8 * scale, y);
+                ctx.lineTo(x + w / 2, roofPeakY);
+                ctx.lineTo(x + w + 8 * scale, y);
+                ctx.closePath();
+                ctx.fill();
+
+                // หิมะบนหลังคา
+                ctx.fillStyle = "#f8fafc";
+                ctx.beginPath();
+                ctx.moveTo(x - 6 * scale, y - 1 * scale);
+                ctx.lineTo(x + w / 2, roofPeakY - 2 * scale);
+                ctx.lineTo(x + w + 6 * scale, y - 1 * scale);
+                ctx.lineTo(x + w + 2 * scale, y + 4 * scale);
+                ctx.lineTo(x + w / 2, roofPeakY + 8 * scale);
+                ctx.lineTo(x - 2 * scale, y + 4 * scale);
+                ctx.closePath();
+                ctx.fill();
+
+                // ประตูบ้าน
+                const doorW = 14 * scale;
+                const doorH = 24 * scale;
+                ctx.fillStyle = "#7c2d12";
+                ctx.fillRect(x + w * 0.2, y + h - doorH, doorW, doorH);
+
+                // หน้าต่างส่องแสงอบอุ่น
+                const winW = 16 * scale;
+                const winH = 15 * scale;
+                const winX = x + w * 0.56;
+                const winY = y + h * 0.32;
+                const warmPulse = 0.85 + 0.15 * Math.sin(timeSec * 2.2 + x);
+
+                ctx.save();
+                ctx.fillStyle = "#fef08a";
+                ctx.shadowColor = "#facc15";
+                ctx.shadowBlur = 10 * scale * warmPulse;
+                ctx.fillRect(winX, winY, winW, winH);
+                ctx.restore();
+
+                // กรอบหน้าต่าง
+                ctx.strokeStyle = "#475569";
+                ctx.lineWidth = 1.5;
+                ctx.strokeRect(winX, winY, winW, winH);
+                ctx.beginPath();
+                ctx.moveTo(winX + winW / 2, winY);
+                ctx.lineTo(winX + winW / 2, winY + winH);
+                ctx.moveTo(winX, winY + winH / 2);
+                ctx.lineTo(winX + winW, winY + winH / 2);
+                ctx.stroke();
+            }
+
+            function drawGiftBox(gift, scale) {
+                const size = 15 * scale;
+                const bounceOffset = gift.landed
+                    ? -Math.abs(Math.sin(gift.bounceTime * 7)) * Math.max(0, 8 * scale * (1 - gift.bounceTime * 1.4))
+                    : 0;
+                const gx = gift.x - size / 2;
+                const gy = gift.y - size + bounceOffset;
+
+                ctx.save();
+                if (!gift.landed) {
+                    ctx.translate(gift.x, gift.y - size / 2);
+                    ctx.rotate(gift.rotation);
+                    ctx.translate(-size / 2, -size / 2);
+                }
+
+                const drawX = gift.landed ? gx : 0;
+                const drawY = gift.landed ? gy : 0;
+
+                // กล่องของขวัญ
+                ctx.fillStyle = gift.color.box;
+                ctx.fillRect(drawX, drawY, size, size);
+
+                // โบว์และริบบิ้น
+                ctx.fillStyle = gift.color.ribbon;
+                ctx.fillRect(drawX + size * 0.4, drawY, size * 0.2, size);
+                ctx.fillRect(drawX, drawY + size * 0.4, size, size * 0.2);
+
+                ctx.restore();
+            }
+
+            function drawSantaAndReindeer(sleighX, sleighY, scale, timeSec) {
+                const bob = Math.sin(timeSec * 4.5) * 3 * scale;
+                const y = sleighY + bob;
+
+                ctx.save();
+
+                // เชือกผูกกวางเรนเดียร์
+                ctx.strokeStyle = "#fde68a";
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.moveTo(sleighX + 34 * scale, y + 6 * scale);
+                ctx.lineTo(sleighX + 66 * scale, y + 2 * scale);
+                ctx.stroke();
+
+                // กวางเรนเดียร์ (ด้านหน้า)
+                const deerX = sleighX + 76 * scale;
+                const deerY = y + 2 * scale;
+                const legSwing = Math.sin(timeSec * 9) * 4 * scale;
+
+                ctx.strokeStyle = "#78350f";
+                ctx.lineWidth = 2.5 * scale;
+                // ขาหน้า
+                ctx.beginPath();
+                ctx.moveTo(deerX + 8 * scale, deerY + 6 * scale);
+                ctx.lineTo(deerX + 12 * scale + legSwing, deerY + 16 * scale);
+                // ขาหลัง
+                ctx.moveTo(deerX - 6 * scale, deerY + 6 * scale);
+                ctx.lineTo(deerX - 10 * scale - legSwing, deerY + 16 * scale);
+                ctx.stroke();
+
+                // ลำตัวกวาง
+                ctx.fillStyle = "#92400e";
+                ctx.beginPath();
+                ctx.ellipse(deerX, deerY + 2 * scale, 13 * scale, 7 * scale, -0.1, 0, Math.PI * 2);
+                ctx.fill();
+
+                // หัวกวาง + จมูกแดงรูดอล์ฟ
+                const headX = deerX + 14 * scale;
+                const headY = deerY - 5 * scale;
+                ctx.beginPath();
+                ctx.arc(headX, headY, 5.5 * scale, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#ef4444";
+                ctx.beginPath();
+                ctx.arc(headX + 5 * scale, headY + 1 * scale, 2.2 * scale, 0, Math.PI * 2);
+                ctx.fill();
+
+                // เขากวาง
+                ctx.strokeStyle = "#fef3c7";
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.moveTo(headX - 1 * scale, headY - 4 * scale);
+                ctx.lineTo(headX - 4 * scale, headY - 12 * scale);
+                ctx.moveTo(headX + 1 * scale, headY - 4 * scale);
+                ctx.lineTo(headX + 3 * scale, headY - 11 * scale);
+                ctx.stroke();
+
+                // รถลากเลื่อนของซานตา
+                ctx.fillStyle = "#dc2626";
+                ctx.beginPath();
+                ctx.roundRect(sleighX - 12 * scale, y - 4 * scale, 46 * scale, 15 * scale, 6 * scale);
+                ctx.fill();
+
+                // โครงรางเลื่อนสีทอง
+                ctx.strokeStyle = "#fbbf24";
+                ctx.lineWidth = 2.2 * scale;
+                ctx.beginPath();
+                ctx.moveTo(sleighX - 16 * scale, y + 14 * scale);
+                ctx.lineTo(sleighX + 36 * scale, y + 14 * scale);
+                ctx.quadraticCurveTo(sleighX + 42 * scale, y + 14 * scale, sleighX + 43 * scale, y + 8 * scale);
+                ctx.stroke();
+
+                // ถุงของขวัญด้านหลังรถ
+                ctx.fillStyle = "#16a34a";
+                ctx.beginPath();
+                ctx.arc(sleighX - 6 * scale, y - 6 * scale, 9 * scale, 0, Math.PI * 2);
+                ctx.fill();
+
+                // ตัวซานตาคลอส
+                const santaBodyX = sleighX + 11 * scale;
+                const santaBodyY = y - 10 * scale;
+                ctx.fillStyle = "#ef4444";
+                ctx.beginPath();
+                ctx.arc(santaBodyX, santaBodyY, 8 * scale, 0, Math.PI * 2);
+                ctx.fill();
+
+                // หน้าและหนวดขาว
+                ctx.fillStyle = "#fde68a";
+                ctx.beginPath();
+                ctx.arc(santaBodyX + 2 * scale, santaBodyY - 7 * scale, 5.5 * scale, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.arc(santaBodyX + 4 * scale, santaBodyY - 5.5 * scale, 3.5 * scale, 0, Math.PI * 2);
+                ctx.fill();
+
+                // หมวกซานตา
+                ctx.fillStyle = "#dc2626";
+                ctx.beginPath();
+                ctx.moveTo(santaBodyX - 3 * scale, santaBodyY - 10 * scale);
+                ctx.lineTo(santaBodyX + 6 * scale, santaBodyY - 19 * scale);
+                ctx.lineTo(santaBodyX + 8 * scale, santaBodyY - 10 * scale);
+                ctx.closePath();
+                ctx.fill();
+
+                ctx.fillStyle = "#ffffff";
+                ctx.beginPath();
+                ctx.arc(santaBodyX + 6.5 * scale, santaBodyY - 19 * scale, 2.5 * scale, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.restore();
+            }
+
+            function render(timestamp) {
+                if (!lastTimestamp) lastTimestamp = timestamp;
+                const dt = Math.min(timestamp - lastTimestamp, 100) * 0.001;
+                lastTimestamp = timestamp;
+
+                const w = window.innerWidth;
+                const h = window.innerHeight;
+                const timeSec = timestamp * 0.001;
+                const scale = Math.max(0.7, Math.min(1.15, Math.min(w / 960, h / 650)));
+                const groundY = h * 0.78;
+                const houses = getHousesLayout(w, groundY, scale);
+
+                // 1. ท้องฟ้ายามค่ำคืน
+                const skyGrad = ctx.createLinearGradient(0, 0, 0, groundY);
+                skyGrad.addColorStop(0, "#020617");
+                skyGrad.addColorStop(0.55, "#091838");
+                skyGrad.addColorStop(1, "#162d5a");
+                ctx.fillStyle = skyGrad;
+                ctx.fillRect(0, 0, w, groundY + 4);
+
+                // 2. ดวงดาว
+                stars.forEach((s) => {
+                    const alpha = 0.4 + 0.6 * Math.sin(timeSec * 1.8 + s.phase);
+                    ctx.fillStyle = `rgba(255, 255, 255, ${alpha})`;
+                    ctx.beginPath();
+                    ctx.arc(s.x * w, s.y * h, s.r, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                // 3. พระจันทร์เต็มดวงสีนวล
+                const moonX = w * 0.84;
+                const moonY = h * 0.17;
+                const moonR = 26 * scale;
+                const moonGlow = ctx.createRadialGradient(moonX, moonY, moonR * 0.2, moonX, moonY, moonR * 4);
+                moonGlow.addColorStop(0, "rgba(254, 249, 195, 0.28)");
+                moonGlow.addColorStop(1, "rgba(254, 249, 195, 0)");
+                ctx.fillStyle = moonGlow;
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, moonR * 4, 0, Math.PI * 2);
+                ctx.fill();
+
+                ctx.fillStyle = "#fef9c3";
+                ctx.beginPath();
+                ctx.arc(moonX, moonY, moonR, 0, Math.PI * 2);
+                ctx.fill();
+
+                // 4. พื้นหิมะด้านล่าง
+                const snowGrad = ctx.createLinearGradient(0, groundY, 0, h);
+                snowGrad.addColorStop(0, "#e2e8f0");
+                snowGrad.addColorStop(0.35, "#cbd5e1");
+                snowGrad.addColorStop(1, "#94a3b8");
+                ctx.fillStyle = snowGrad;
+                ctx.fillRect(0, groundY, w, h - groundY);
+
+                // 5. ต้นคริสต์มาสฝั่งซ้าย
+                const treeX = w * 0.14;
+                drawChristmasTree(treeX, groundY, scale, timeSec);
+
+                // 6. บ้านเรือนทีละหลัง
+                houses.forEach((house) => {
+                    drawHouse(house, scale, timeSec);
+                });
+
+                // 7. อัปเดตตำแหน่งซานตาและโยนกล่องของขวัญให้บ้านทีละหลัง
+                const santaSpeed = Math.max(135, w * 0.17);
+                santaX += santaSpeed * dt;
+                const santaY = h * 0.34;
+
+                while (nextDropIndex < houses.length && santaX >= houses[nextDropIndex].cx) {
+                    const targetHouse = houses[nextDropIndex];
+                    const colorSet = giftColors[nextDropIndex % giftColors.length];
+                    droppedGifts.push({
+                        x: santaX + 10 * scale,
+                        y: santaY + 8 * scale,
+                        targetX: targetHouse.cx + (targetHouse.w * 0.28),
+                        targetY: targetHouse.groundY,
+                        vx: 0,
+                        vy: 0,
+                        rotation: 0,
+                        vRot: (nextDropIndex % 2 === 0 ? 1 : -1) * 4.5,
+                        color: colorSet,
+                        landed: false,
+                        bounceTime: 0
+                    });
+                    nextDropIndex++;
+                }
+
+                // วนรอบเมื่อซานตาบินพ้นขอบขวา
+                if (santaX > w + 180) {
+                    santaX = -160;
+                    nextDropIndex = 0;
+                }
+
+                // อัปเดตและวาดกล่องของขวัญที่ถูกโยนลงมา
+                const gravity = 460 * scale;
+                for (let i = droppedGifts.length - 1; i >= 0; i--) {
+                    const gift = droppedGifts[i];
+                    if (!gift.landed) {
+                        const dx = gift.targetX - gift.x;
+                        gift.vx = dx * 2.4;
+                        gift.vy += gravity * dt;
+                        gift.x += gift.vx * dt;
+                        gift.y += gift.vy * dt;
+                        gift.rotation += gift.vRot * dt;
+
+                        if (gift.y >= gift.targetY) {
+                            gift.y = gift.targetY;
+                            gift.x = gift.targetX;
+                            gift.landed = true;
+                            gift.bounceTime = 0;
+                        }
+                    } else {
+                        gift.bounceTime += dt;
+                    }
+                    drawGiftBox(gift, scale);
+                }
+
+                // จำกัดจำนวนกล่องค้างบนพื้นไม่ให้หนาแน่นเกินไปเมื่อวนหลายรอบ
+                if (droppedGifts.length > houses.length * 2) {
+                    droppedGifts.splice(0, droppedGifts.length - houses.length * 2);
+                }
+
+                // 8. วาดซานตาคลอสและกวางเรนเดียร์
+                drawSantaAndReindeer(santaX, santaY, scale, timeSec);
+
+                // 9. วาดหิมะที่กำลังตก
+                ctx.fillStyle = "rgba(255, 255, 255, 0.85)";
+                snowflakes.forEach((flake) => {
+                    flake.y += flake.speedY * dt;
+                    flake.x += Math.sin(timeSec * flake.driftSpeed + flake.drift) * 0.015 * dt;
+                    if (flake.y > 1) {
+                        flake.y = -0.02;
+                        flake.x = Math.random();
+                    }
+                    if (flake.x > 1) flake.x = 0;
+                    if (flake.x < 0) flake.x = 1;
+
+                    ctx.beginPath();
+                    ctx.arc(flake.x * w, flake.y * h, flake.r * scale, 0, Math.PI * 2);
+                    ctx.fill();
+                });
+
+                requestAnimationFrame(render);
+            }
+
+            requestAnimationFrame(render);
+        }
+    </script>
+</body>
+</html>
